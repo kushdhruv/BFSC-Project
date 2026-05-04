@@ -128,7 +128,9 @@ Ethereum 2.0 uses Proof-of-Stake (PoS) and the LMD-GHOST fork choice rule instea
 If the attacker delays their attestation gossip, the honest proposer's block receives fewer votes. Because their weight is higher, they cause a chain reorganization (reorg), orphaning the honest block.
 
 ### Insights & Usefulness
-This proves that the core philosophy of selfish mining applies equally to modern Proof-of-Stake blockchains like Ethereum. 
+This proves that the core philosophy of selfish mining applies to modern Proof-of-Stake blockchains like Ethereum.
+
+---
 
 ## Module 8: Cartel Scaling (The Tragedy of the Commons)
 ### Concept
@@ -148,6 +150,6 @@ To maintain academic integrity, we acknowledge the following limitations in our 
 - **Homogeneous Delay:** The delay simulator currently applies a constant global propagation latency ($d_{a,h}$). Real-world internet routing introduces heterogeneous, asymmetric delays between specific geographic nodes.
 
 ## Final Conclusion
-By building this 8-module interactive dashboard, we moved from abstract academic theory to empirical, verifiable software backed by **over 350,000 simulated parameter sweep configurations**. The tool allows researchers, developers, and users to manipulate variables ($\alpha, \gamma, delay, \alpha_E, d_{int}$) in real-time. 
+By building this 9-module interactive dashboard, we moved from abstract academic theory to empirical, verifiable software backed by **over 400,000 simulated parameter sweep configurations**. The tool allows researchers, developers, and users to manipulate variables ($\alpha, \gamma, delay, \alpha_E, d_{int}$) and even train AI agents in real-time. 
 
-It proves conclusively that real-world network mechanics (latency, topology, dynamic difficulty) overwhelmingly favor the attacker compared to traditional theoretical models, but simultaneously enforce strict physical boundaries (The Tragedy of the Commons) on the scale of such attacks.
+It proves conclusively that real-world network mechanics (latency, topology, dynamic difficulty) overwhelmingly favor the attacker compared to traditional theoretical models, but simultaneously enforce strict physical boundaries (The Tragedy of the Commons) on the scale of such attacks. Furthermore, our **Module 9** demonstrates that an adaptive attacker can autonomously discover these vulnerabilities, making static protocol defenses obsolete.

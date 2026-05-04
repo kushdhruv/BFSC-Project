@@ -25,6 +25,7 @@ from src.network.coalition import (
 )
 from src.network.difficulty import DifficultyConfig, DifficultyExploitSimulator, penalty_difficulty_adjustment
 from src.network.pos_validator import PoSConfig, PoSWithholdingSimulator
+from src.learning.q_agent import simulate_q_learning
 
 # Page Config
 st.set_page_config(
@@ -86,7 +87,7 @@ def render_insights(module_key):
                 st.warning(f"**Research Clarification:** {data.get('clarification')}")
 
 
-tab_theory, tab_baseline, tab_delay, tab_detector, tab_eclipse, tab_coalition, tab_difficulty, tab_pos, tab_optimal_size = st.tabs([
+tab_theory, tab_baseline, tab_delay, tab_detector, tab_eclipse, tab_coalition, tab_difficulty, tab_pos, tab_optimal_size, tab_learning = st.tabs([
     "📖 Theory & Math", 
     "📊 Module 1: Baseline MDP", 
     "⏱️ Module 2: Delay Impact", 
@@ -95,7 +96,8 @@ tab_theory, tab_baseline, tab_delay, tab_detector, tab_eclipse, tab_coalition, t
     "🤝 Module 5: Coalition",
     "⚙️ Module 6: Difficulty",
     "🔷 Module 7: PoS Attack",
-    "📈 Module 8: Cartel Scaling"
+    "📈 Module 8: Cartel Scaling",
+    "🧠 Module 9: Adaptive Q-Learning"
 ])
 
 # ==========================================
@@ -793,3 +795,82 @@ with tab_optimal_size:
 
     st.divider()
     render_insights('cartel_scaling')
+
+
+# ==========================================
+# TAB: ADAPTIVE Q-LEARNING
+# ==========================================
+with tab_learning:
+    st.header("🧠 Module 9: Adaptive Selfish Mining (RL-Based)")
+    st.markdown("Instead of using a fixed mathematical strategy (like SM1), this module uses a **Q-Learning Agent** that learns the optimal time to withhold or release blocks through trial and error.")
+
+    col_q1, col_q2 = st.columns([1, 2.5])
+    with col_q1:
+        q_alpha = st.slider("Attacker Hashrate ($\\alpha$)", 0.1, 0.49, 0.35, 0.05)
+        q_gamma = st.slider("Connectivity ($\\gamma$)", 0.0, 1.0, 0.5, 0.1)
+        q_episodes = st.select_slider("Training Episodes", options=[1000, 5000, 10000, 20000], value=5000)
+        
+        run_q_btn = st.button("🚀 Train & Simulate Agent", type="primary")
+        
+        st.markdown("""
+        ### How it Learns
+        The agent receives a **reward** for every block it adds to the main chain and a **penalty** for every honest block.
+        
+        Over thousands of episodes, it fills a **Q-Table** that maps every state $(l_a, l_h, fork)$ to the most profitable action.
+        """)
+
+    with col_q2:
+        if run_q_btn:
+            with st.spinner(f"Agent is learning for {q_episodes} episodes..."):
+                history, q_table = simulate_q_learning(
+                    episodes=q_episodes,
+                    alpha=q_alpha,
+                    gamma_net=q_gamma
+                )
+                
+                st.subheader("Learning Progress (Revenue Ratio)")
+                
+                # Plot moving average of revenue
+                window = 100
+                moving_avg = pd.Series(history).rolling(window=window).mean()
+                
+                fig_q, ax_q = plt.subplots(figsize=(8, 4))
+                ax_q.plot(history, alpha=0.1, color='#94a3b8', label='Per Episode')
+                ax_q.plot(moving_avg, color='#3b82f6', linewidth=2, label=f'{window}-Ep Moving Avg')
+                ax_q.axhline(q_alpha, color='#ef4444', linestyle='--', label='Honest Baseline')
+                
+                ax_q.set_xlabel('Episode')
+                ax_q.set_ylabel('Relative Revenue')
+                ax_q.legend()
+                
+                # Dark theme for plot
+                fig_q.patch.set_alpha(0.0); ax_q.patch.set_alpha(0.0)
+                ax_q.tick_params(colors='#94a3b8'); ax_q.xaxis.label.set_color('#94a3b8'); ax_q.yaxis.label.set_color('#94a3b8')
+                for s in ax_q.spines.values(): s.set_color('#333')
+                
+                st.pyplot(fig_q)
+                
+                st.info(f"**Final Learned Performance:** After training, the agent achieved a relative revenue of **{moving_avg.iloc[-1]:.4f}** (Honest was {q_alpha:.4f}).")
+                
+                with st.expander("Explore Learned Q-Table (Sample States)"):
+                    # Sample some common states
+                    sample_states = [(1,0,0), (0,1,0), (2,1,0), (1,1,1)]
+                    q_data = []
+                    for s in sample_states:
+                        if s in q_table:
+                            q_vals = q_table[s]
+                            q_data.append({
+                                "State (la, lh, fork)": str(s),
+                                "Adopt": q_vals[0],
+                                "Wait": q_vals[1],
+                                "Override": q_vals[2],
+                                "Match": q_vals[3]
+                            })
+                    if q_data:
+                        st.table(pd.DataFrame(q_data))
+                    else:
+                        st.write("Agent is still exploring. Try more episodes.")
+
+    st.divider()
+    render_insights('adaptive_learning')
+

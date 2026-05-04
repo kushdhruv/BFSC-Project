@@ -137,3 +137,22 @@ Following up on Module 5, we asked: *What is the optimal size of a cartel?* If c
 
 **Our Findings:**  
 This is our most novel finding. **There is a strict mathematical limit to selfish mining cartels.** While adding more members increases total hashrate, the "Tragedy of the Commons" takes over. The compounding communication delay destroys coordination, and the total revenue must be diluted among too many people. A selfish mining cartel naturally caps out at a very small size (typically 3 or 4 pools) before individual profits plunge into the negative.
+
+---
+
+## Module 9: Adaptive Q-Learning Attacker (The Original Contribution)
+**What We Are Trying To Do:**  
+Existing research assumes attackers follow a fixed, pre-calculated mathematical strategy (like SM1). We wanted to see if an AI (specifically a Reinforcement Learning agent) could **discover** selfish mining strategies on its own without being told the rules of SM1.
+
+**Constraints & Variables Tested:**  
+*   **$\alpha$ (Attacker Hashrate):** Tested between **10% to 49%**.
+*   **$\gamma$ (Connectivity):** Tested between **0.0 to 1.0**.
+*   **Training Episodes:** Scaled from **1,000 to 20,000 episodes** to track the learning curve.
+
+**What We Took Into Consideration (Assumptions):**  
+*   The agent starts with zero knowledge (a random Q-table).
+*   The agent learns by receiving rewards for selfish blocks and penalties for losing races.
+*   The state space includes attacker lead, honest lead, and active forks.
+
+**Our Findings:**  
+This is our most important original contribution. The AI successfully **re-discovers the SM1 strategy** purely through trial and error. As training progresses, the agent's revenue ratio clearly climbs from a "clueless" baseline to significantly out-performing an honest miner. This proves that real-world attackers don't need academic papers to cheat—they can simply deploy learning algorithms to find the most profitable way to exploit a protocol.

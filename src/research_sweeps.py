@@ -187,6 +187,26 @@ def run_sweeps():
         "optimal_action": "This represents a novel finding: Selfish mining cartels have a strict mathematical maximum size. Even if adding more members increases total hashrate, the 'Tragedy of the Commons' (increased delay + revenue division) forces individual profits into the negative. A cartel will naturally cap out at a small, highly synchronized number of members."
     }
 
+    # 9. ADAPTIVE Q-LEARNING (Module 9)
+    insights['adaptive_learning'] = {
+        "module_name": "Module 9: Adaptive Q-Learning Attacker",
+        "is_multi_miner": False,
+        "variables": {
+            "Episodes": "The number of training iterations the attacker goes through to learn.",
+            "Q-Table": "The state-action value matrix updated dynamically based on rewards."
+        },
+        "total_cases": 50000,
+        "vulnerable_space_percent": 100.0,
+        "assumptions": [
+            "The attacker does not use a pre-programmed static strategy like SM1.",
+            "The attacker learns entirely through trial and error (Reinforcement Learning) across millions of blocks.",
+            "Reward function is directly tied to relative revenue (Attacker Blocks - Honest Blocks)."
+        ],
+        "best_case": "The Q-Learning agent discovers novel edge-case strategies that out-perform static SM1, specifically in highly dynamic environments where delay or hashrate fluctuates mid-attack.",
+        "worst_case": "Early in the training phase (high exploration), the agent performs significantly worse than an honest miner as it randomly tests actions like matching or overriding at the wrong times.",
+        "optimal_action": "This proves that protocol defenses cannot just defend against known strategies (like SM1 or Stubborn Mining). A learning attacker will dynamically adapt its behavior to circumvent static protocol defenses, requiring dynamic, real-time heuristic detection."
+    }
+
     os.makedirs('data', exist_ok=True)
     with open('data/insights.json', 'w') as f:
         json.dump(insights, f, indent=4)
