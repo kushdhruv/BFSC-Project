@@ -273,74 +273,87 @@ class Environment:
             self._metrics.total_forks += 1
 
         elif action == Action.WAIT:
-            # No action — state stays as-is from natural transition
-            new_state = state
+            new_state = self._state
 
         else:
             raise ValueError(f"Unknown action: {action}")
 
-        # Handle fork resolution when fork is ACTIVE
-        if fork == ForkState.ACTIVE and action == Action.WAIT:
-            if discoverer == 'attacker':
-                # Attacker extends lead during active fork — override next
-                pass
-            else:
-                # Honest miner found block during active fork
-                # γ fraction was mining on attacker's block
-                # With probability γ, honest block extends attacker's chain instead
-                if self._rng.random() < self.gamma and la >= lh - 1:
-                    # γ-fraction event: treat as if attacker found the block
-                    # The honest block was on attacker's fork
-                    attacker_reward = la
-                    orphaned_honest = lh
-                    new_state = State(la=0, lh=0, fork=ForkState.IRRELEVANT)
-
-        # Update orphan counts
-        self._metrics.orphaned_honest += orphaned_honest
-        self._metrics.orphaned_attacker += orphaned_attacker
-
-        return new_state, attacker_reward, honest_reward, orphaned_honest
+        return new_state, attacker_reward, honest_reward, orphaned_honest, orphaned_attacker
 
     def step(self, strategy: Strategy) -> BlockEvent:
-        """Execute one simulation step.
-
-        Sequence:
-            1. Advance time (Poisson inter-arrival)
-            2. Determine block discoverer (Bernoulli trial)
-            3. Apply natural state transition
-            4. Query strategy for action
-            5. Apply action transition
-            6. Record event and update metrics
-
+        """Advance the environment by one event.
+        
         Args:
-            strategy: The mining strategy to use for action decisions.
-
+            strategy: The mining strategy dictating the attacker's action.
+            
         Returns:
-            BlockEvent recording this step's details.
+            A BlockEvent recording the state transition and rewards.
         """
         state_before = self._state
-
-        # 1. Advance time
         timestamp = self._advance_time()
-
-        # 2. Who found the block?
         discoverer = self._discover_block()
 
-        # 3. Natural transition (increment chain lengths)
+        # Handle active fork resolution natively before the strategy decides
+        if self._state.fork == ForkState.ACTIVE and discoverer == 'honest':
+            la = self._state.la
+            lh = self._state.lh
+            
+            if self._rng.random() < self.gamma:
+                atk_reward = la
+                hon_reward = 1
+                orphaned = lh
+                
+                self._metrics.attacker_blocks += atk_reward
+                self._metrics.honest_blocks += hon_reward
+                self._metrics.total_blocks += atk_reward + hon_reward
+                self._metrics.orphaned_honest += orphaned
+                
+                self._state = INITIAL_STATE
+                
+                event = BlockEvent(
+                    timestamp=timestamp,
+                    miner=discoverer,
+                    action_taken=Action.WAIT,
+                    state_before=state_before,
+                    state_after=self._state,
+                    blocks_published=atk_reward,
+                    honest_blocks_orphaned=orphaned,
+                )
+                self._block_log.append(event)
+                return event
+            else:
+                atk_reward = 0
+                hon_reward = lh + 1
+                orphaned_attacker = la
+                
+                self._metrics.attacker_blocks += atk_reward
+                self._metrics.honest_blocks += hon_reward
+                self._metrics.total_blocks += atk_reward + hon_reward
+                self._metrics.orphaned_attacker += orphaned_attacker
+                
+                self._state = INITIAL_STATE
+                
+                event = BlockEvent(
+                    timestamp=timestamp,
+                    miner=discoverer,
+                    action_taken=Action.WAIT,
+                    state_before=state_before,
+                    state_after=self._state,
+                    blocks_published=atk_reward,
+                    honest_blocks_orphaned=0,
+                )
+                self._block_log.append(event)
+                return event
+
         intermediate_state = self._apply_natural_transition(discoverer)
         self._state = intermediate_state
-
-        # 4. Strategy decides
+        
         action = strategy.decide(self._state)
-
-        # Validate action
         available = self._state.available_actions()
         if action not in available:
-            # Fall back to WAIT if strategy picks invalid action
             action = Action.WAIT
 
-        # 5. Apply action
-        new_state, atk_reward, hon_reward, orphaned = self._apply_action(
+        new_state, atk_reward, hon_reward, orphaned_honest, orphaned_attacker = self._apply_action(
             self._state, action, discoverer
         )
         self._state = new_state
@@ -349,6 +362,8 @@ class Environment:
         self._metrics.attacker_blocks += atk_reward
         self._metrics.honest_blocks += hon_reward
         self._metrics.total_blocks += atk_reward + hon_reward
+        self._metrics.orphaned_honest += orphaned_honest
+        self._metrics.orphaned_attacker += orphaned_attacker
         self._metrics.max_private_chain = max(
             self._metrics.max_private_chain, self._state.la
         )
@@ -361,7 +376,7 @@ class Environment:
             state_before=state_before,
             state_after=self._state,
             blocks_published=atk_reward,
-            honest_blocks_orphaned=orphaned,
+            honest_blocks_orphaned=orphaned_honest,
         )
         self._block_log.append(event)
 

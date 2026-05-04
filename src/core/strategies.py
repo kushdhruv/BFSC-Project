@@ -129,10 +129,6 @@ class SM1Strategy(Strategy):
 
         # We're behind — adopt
         if la < lh:
-            # Special case: la == 1, lh == 1, fork active means we matched
-            # and honest found another block → we're now at disadvantage
-            if la == 1 and lh == 1 and fork == ForkState.ACTIVE:
-                return Action.WAIT  # Wait one more round
             return Action.ADOPT
 
         # la == lh, la > 0 — try to match (race condition)
